@@ -77,6 +77,7 @@ label.f{display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:16
 .htop{display:flex;align-items:center;justify-content:space-between;height:32px}
 .big{font:500 88px/88px var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .big small{font:400 17px/24px var(--body);letter-spacing:0;color:var(--mute);margin-left:8px}
+.status span{text-wrap:balance}
 .status{display:flex;align-items:flex-start;gap:8px;font-weight:600;font-size:17px;line-height:24px}
 .dot{width:8px;height:8px;margin-top:8px;border-radius:50%;flex:none}
 .track{position:relative;height:16px;border-radius:99px;background:var(--tint)}
@@ -115,6 +116,23 @@ label.f{display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:16
 .err{color:var(--accent)}
 .preview{width:100%;height:208px;object-fit:cover;border-radius:16px}
 svg text{fill:var(--mute);font-size:13px;font-family:var(--body);font-weight:400}
+
+/* Escena: foto detras, numero arriba con velo, hoja blanca abajo */
+#app{position:relative;z-index:1}
+#bg{display:none;position:fixed;inset:0;z-index:0;background:#2b3a44 url(scene.jpg) center top/cover no-repeat}
+#bg::after{content:"";position:absolute;left:0;right:0;top:0;height:min(64vh,560px);background:linear-gradient(180deg,rgba(8,18,13,.68) 0%,rgba(8,18,13,.44) 55%,rgba(8,18,13,0) 100%)}
+.scene #bg{display:block}
+.stage{display:flex;flex-direction:column;gap:16px;color:#fff}
+.stage .mute,.stage .lbl,.stage .cap,.stage .big small{color:rgba(255,255,255,.8)}
+.stage .icon{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.stage .tag{color:#fff;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.stage .track{background:rgba(255,255,255,.28)}
+.stage .track b{background:#fff;opacity:.95}
+.stage .mk{background:#fff;opacity:.85}
+.pin{align-self:flex-start;display:inline-flex;align-items:center;gap:12px;height:32px;padding:0 16px;border-radius:99px;font-size:13px;line-height:16px;font-weight:500;color:#fff;background:rgba(8,18,13,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pin i{width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 4px rgba(242,163,27,.35)}
+.sheet-day{flex:1;display:flex;flex-direction:column;gap:24px;margin:0 -24px calc(-96px - env(safe-area-inset-bottom));padding:24px 24px calc(96px + env(safe-area-inset-bottom));background:var(--surface);border-radius:32px 32px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.16)}
+.sheet-day .card,.sheet-day .tile{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
 /* Cuadrícula de revisión, tecla G */
 #g8{position:absolute;top:0;left:0;right:0;height:0;pointer-events:none;z-index:1000;display:none}
 #g8.on{display:block}
@@ -132,6 +150,7 @@ body{line-height:24px}
 #restore:empty{display:none}
 .row.tight.wrap{gap:8px}
 </style>
+<div id="bg" aria-hidden="true"></div>
 <div id="app"></div>
 <div id="layer"></div>
 <div id="g8" aria-hidden="true"><div class="gcol"><div class="m l"></div><div class="m r"></div><div class="in l"></div><div class="in r"></div></div><div class="ghud">Cuadrícula de 8 · G para ocultar</div></div>
@@ -308,12 +327,13 @@ function viewToday(){
   var st=statusOf(pl,t,isToday),pct=Math.min(100,t.kcal/pl.kcal*100);
   var sc=sched(prof()),mt={};sc.meals.forEach(function(e){mt[e.id]=e.t});
   var dstr=new Date(ui.date+'T12:00:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
-  var h='<div class="top"><div class="d">'+logo(32)+'<span>'+(isToday?'Hoy <span class="mute" style="font-weight:400;text-transform:none">'+esc(dstr)+'</span>':esc(dstr))+'</span></div><div class="row tight"><button class="icon" data-act="day" data-n="-1" aria-label="Día anterior">‹</button><button class="icon" data-act="day" data-n="1" aria-label="Día siguiente"'+(isToday?' disabled':'')+'>›</button></div></div>';
-  h+='<section class="card stack pad24" aria-label="Calorías consumidas"><div class="htop"><span class="lbl">'+(isToday?'Consumido hoy':'Consumido ese día')+'</span>'+((isToday&&streak()>1)?'<span class="tag">Racha '+streak()+' d</span>':'')+'</div>'
-   +'<div class="big num">'+fmt(t.kcal)+'<small>kcal</small></div>'
+  var h='<header class="stage"><div class="top"><div class="d">'+logo(32)+'<span>'+(isToday?'Hoy <span class="mute" style="font-weight:400;text-transform:none">'+esc(dstr)+'</span>':esc(dstr))+'</span></div><div class="row tight"><button class="icon" data-act="day" data-n="-1" aria-label="Día anterior">‹</button><button class="icon" data-act="day" data-n="1" aria-label="Día siguiente"'+(isToday?' disabled':'')+'>›</button></div></div>'
+   +'<div class="htop"><span class="lbl">'+(isToday?'Consumido hoy':'Consumido ese día')+'</span>'+((isToday&&streak()>1)?'<span class="tag">Racha '+streak()+' d</span>':'')+'</div>'
+   +'<div class="big num" aria-label="Calorías consumidas">'+fmt(t.kcal)+'<small>kcal</small></div>'
    +'<div class="status"><i class="dot" style="background:'+st.c+'"></i><span>'+esc(st.txt)+'</span></div>'
    +'<div class="stack g8s"><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="'+pl.kcal+'" aria-valuenow="'+R(t.kcal)+'"><i style="width:'+pct+'%;background:'+st.c+'"></i>'+(st.exp!==null?'<b style="left:calc('+(st.exp*100).toFixed(1)+'% - 1px)"></b>':'')+'</div>'
-   +'<div class="row sb cap num">'+(st.exp!==null?'<span><i class="mk"></i>Ritmo esperado ahora</span>':'<span>0</span>')+'<span>Meta '+fmt(pl.kcal)+' kcal</span></div></div></section>';
+   +'<div class="row sb cap num">'+(st.exp!==null?'<span><i class="mk"></i>Ritmo esperado ahora</span>':'<span>0</span>')+'<span>Meta '+fmt(pl.kcal)+' kcal</span></div></div>'
+   +'<div class="pin" role="note"><i aria-hidden="true"></i><span>Piso 14 · Depto 1402</span></div></header><div class="sheet-day">';
   if(pl.keto&&t.c>pl.c)h+='<div class="card stack g8s" style="box-shadow:inset 0 0 0 1px var(--accent)"><b>Pasaste tu límite de carbohidratos.</b><div class="mute">Tu siguiente comida: proteína y grasa, sin carbohidratos.</div></div>';
   h+='<div class="tiles">'+tile('Proteína',t.p,pl.p,'var(--p)',false)+tile('Carbos',t.c,pl.c,'var(--c)',pl.keto)+tile('Grasa',t.f,pl.f,'var(--f)',false)+'</div>';
   var water=S.water[ui.date]||0,wpct=Math.min(100,water/pl.water*100),nx=nextInfo();
@@ -335,7 +355,7 @@ function viewToday(){
     });
     h+='</div>';
   });
-  return h;
+  return h+'</div>';
 }
 
 function lineChart(pts,goal){
@@ -441,6 +461,7 @@ function render(){
     var nb=function(k,i,l){return '<button class="t'+(ui.tab===k?' on':'')+'" data-act="tab" data-t="'+k+'"><span aria-hidden="true">'+i+'</span>'+l+'</button>'};
     h+='<nav class="nav" aria-label="Principal"><div class="in">'+nb('today',ICON.today,'Hoy')+nb('progress',ICON.progress,'Progreso')+'<button class="fab" data-act="add" data-meal="'+guessMeal()+'" aria-label="Agregar comida">+</button>'+nb('coach',ICON.coach,'Chobi')+nb('profile',ICON.profile,'Perfil')+'</div></nav>';
   }
+  document.body.classList.toggle('scene',ui.tab==='today'&&!!S.profile);
   var keep=document.activeElement&&document.activeElement.id;
   app.innerHTML=h;
   var f=$('form[data-form="profile"]');if(f)$('#planbox').innerHTML=planBox(f);
