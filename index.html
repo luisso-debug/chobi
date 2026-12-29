@@ -17,9 +17,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Layout: columna móvil de 480px, navegación inferior, hoja modal para agregar comida */
-:root{--bg:#F2F6F1;--surface:#fff;--ink:#14231B;--mute:#5B6C62;--line:#DCE5DD;--accent:#D9441A;--accent2:#F2A31B;--on-accent:#fff;--p:#2A74C9;--c:#C98A0B;--f:#8248C4;--good:#2E8B57;--tint:#E8F0E9;--display:'Inter','Segoe UI',system-ui,sans-serif;--body:'Inter','Segoe UI',system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F1713;--surface:#17221C;--ink:#EAF2EC;--mute:#93A89B;--line:#26352C;--accent:#FF7A4A;--accent2:#FFC15A;--on-accent:#1A0B04;--p:#6BA7F0;--c:#F0B84A;--f:#B08AE8;--good:#5FCB8F;--tint:#1E2C24}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0F1713;--surface:#17221C;--ink:#EAF2EC;--mute:#93A89B;--line:#26352C;--accent:#FF7A4A;--accent2:#FFC15A;--on-accent:#1A0B04;--p:#6BA7F0;--c:#F0B84A;--f:#B08AE8;--good:#5FCB8F;--tint:#1E2C24}
+:root{--bg:#F2F6F1;--surface:#fff;--ink:#14231B;--mute:#5B6C62;--line:#DCE5DD;--accent:#D9441A;--accent2:#F2A31B;--on-accent:#1A0B04;--accent3:#E8742A;--accent-ink:#B33510;--p:#2A74C9;--c:#C98A0B;--f:#8248C4;--good:#2E8B57;--tint:#E8F0E9;--display:'Inter','Segoe UI',system-ui,sans-serif;--body:'Inter','Segoe UI',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F1713;--surface:#17221C;--ink:#EAF2EC;--mute:#93A89B;--line:#26352C;--accent:#FF7A4A;--accent2:#FFC15A;--on-accent:#1A0B04;--accent3:#FF7A4A;--accent-ink:#FF7A4A;--p:#6BA7F0;--c:#F0B84A;--f:#B08AE8;--good:#5FCB8F;--tint:#1E2C24}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F1713;--surface:#17221C;--ink:#EAF2EC;--mute:#93A89B;--line:#26352C;--accent:#FF7A4A;--accent2:#FFC15A;--on-accent:#1A0B04;--accent3:#FF7A4A;--accent-ink:#FF7A4A;--p:#6BA7F0;--c:#F0B84A;--f:#B08AE8;--good:#5FCB8F;--tint:#1E2C24}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:400 17px/24px var(--body);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
 b,strong{font-weight:600}
@@ -33,14 +33,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* Cuadrícula de 8: márgenes 24, relacionados 16, secciones 24, filas 56, controles 48 */
-#app{max-width:480px;margin:0 auto;min-height:100%;padding:calc(24px + env(safe-area-inset-top)) 24px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px}
+#app{max-width:480px;margin:0 auto;min-height:100%;padding:calc(24px + env(safe-area-inset-top)) 24px calc(120px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px}
 .stack{display:flex;flex-direction:column;gap:16px}
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.015em}
 h1{font-size:24px;line-height:32px;font-weight:600}
 h2{font-size:24px;line-height:32px;font-weight:600}
 .card{background:var(--surface);border-radius:24px;padding:16px;box-shadow:inset 0 0 0 1px var(--line),0 8px 24px -16px rgba(20,35,27,.25)}
 .card.flush{padding:0 16px;overflow:hidden}
-.hero{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);border-radius:24px;padding:24px 16px;display:flex;flex-direction:column;gap:16px}
+.hero{background:linear-gradient(135deg,var(--accent2),var(--accent3));color:var(--on-accent);border-radius:24px;padding:24px 16px;display:flex;flex-direction:column;gap:16px}
 .hero h1{color:inherit}
 .mute{color:var(--mute)}
 .cap{font-size:13px;line-height:16px;color:var(--mute)}
@@ -50,7 +50,7 @@ h2{font-size:24px;line-height:32px;font-weight:600}
 .row.wrap{flex-wrap:wrap}
 .sb{justify-content:space-between}
 .num{font-variant-numeric:tabular-nums}
-.btn{min-height:48px;min-width:48px;padding:0 24px;border:0;border-radius:16px;font-weight:600;line-height:24px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent)}
+.btn{min-height:48px;min-width:48px;padding:0 24px;border:0;border-radius:16px;font-weight:600;line-height:24px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--accent2),var(--accent3));color:var(--on-accent)}
 .btn.ghost{background:var(--tint);color:var(--ink)}
 .btn.line{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
 .btn[disabled]{opacity:.5;cursor:default}
@@ -69,7 +69,7 @@ label.f{display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:16
 .nav button.t{height:56px;min-width:48px;background:none;border:0;padding:0;font-size:13px;line-height:16px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .nav button.t span{display:block;line-height:0;height:24px}
 .nav button.t.on{color:var(--accent);font-weight:600}
-.fab{padding:0;width:64px;height:64px;border-radius:24px;border:0;background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);font-size:24px;font-weight:600;line-height:1;margin:-24px auto 0;box-shadow:0 8px 16px rgba(0,0,0,.25)}
+.fab{padding:0;width:64px;height:64px;border-radius:24px;border:0;background:linear-gradient(135deg,var(--accent2),var(--accent3));color:var(--on-accent);font-size:24px;font-weight:600;line-height:1;margin:-24px auto 0;box-shadow:0 8px 16px rgba(0,0,0,.25)}
 .bar{height:8px;border-radius:99px;background:var(--tint);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px;transition:width .3s}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;height:48px}
@@ -91,7 +91,8 @@ label.f{display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:16
 .v2 small{font:400 13px/16px var(--body);color:var(--mute)}
 .v1{font:600 24px/32px var(--display);letter-spacing:-.015em}
 .hrow{height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.hrow .t{font:600 24px/32px var(--display);letter-spacing:-.015em}
+.hrow .t{font:600 24px/32px var(--display);letter-spacing:-.015em;white-space:nowrap}
+.hrow .row{white-space:nowrap}
 .entry{height:56px;display:grid;grid-template-columns:minmax(0,1fr) 48px 48px;align-items:center;background:linear-gradient(var(--line),var(--line)) top/100% 1px no-repeat}
 .entry .nm b{display:block;font-weight:500;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .entry .nm small{display:block;font-size:13px;line-height:16px;color:var(--mute)}
@@ -111,7 +112,7 @@ label.f{display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:16
 .draft{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 48px;gap:8px;align-items:center;height:56px}
 .draft input{padding:0 8px}
 .bubble{padding:8px 16px;border-radius:16px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
-.bubble.u{background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);align-self:flex-end}
+.bubble.u{background:linear-gradient(135deg,var(--accent2),var(--accent3));color:var(--on-accent);align-self:flex-end}
 .bubble.a{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);align-self:flex-start}
 .err{color:var(--accent)}
 .preview{width:100%;height:208px;object-fit:cover;border-radius:16px}
@@ -120,19 +121,33 @@ svg text{fill:var(--mute);font-size:13px;font-family:var(--body);font-weight:400
 /* Escena: foto detras, numero arriba con velo, hoja blanca abajo */
 #app{position:relative;z-index:1}
 #bg{display:none;position:fixed;inset:0;z-index:0;background:#2b3a44 url(scene.jpg) center top/cover no-repeat}
-#bg::after{content:"";position:absolute;left:0;right:0;top:0;height:min(64vh,560px);background:linear-gradient(180deg,rgba(8,18,13,.68) 0%,rgba(8,18,13,.44) 55%,rgba(8,18,13,0) 100%)}
+#bg::after{content:"";position:absolute;left:0;right:0;top:0;height:min(76vh,640px);background:linear-gradient(180deg,rgba(8,18,13,.74) 0%,rgba(8,18,13,.64) 70%,rgba(8,18,13,0) 100%)}
 .scene #bg{display:block}
 .stage{display:flex;flex-direction:column;gap:16px;color:#fff}
-.stage .mute,.stage .lbl,.stage .cap,.stage .big small{color:rgba(255,255,255,.8)}
-.stage .icon{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.stage .tag{color:#fff;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.stage{--good:#5FCB8F;--c:#F0B84A;--accent:#FF7A4A}
+.stage .lbl,.stage .cap,.stage .big small,.stage .mute{color:rgba(255,255,255,.9)}
 .stage .track{background:rgba(255,255,255,.28)}
 .stage .track b{background:#fff;opacity:.95}
 .stage .mk{background:#fff;opacity:.85}
-.pin{align-self:flex-start;display:inline-flex;align-items:center;gap:12px;height:32px;padding:0 16px;border-radius:99px;font-size:13px;line-height:16px;font-weight:500;color:#fff;background:rgba(8,18,13,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.pin i{width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 4px rgba(242,163,27,.35)}
-.sheet-day{flex:1;display:flex;flex-direction:column;gap:24px;margin:0 -24px calc(-96px - env(safe-area-inset-bottom));padding:24px 24px calc(96px + env(safe-area-inset-bottom));background:var(--surface);border-radius:32px 32px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.16)}
-.sheet-day .card,.sheet-day .tile{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.pin{align-self:flex-start;display:inline-flex;align-items:center;gap:12px;height:32px;padding:0 16px;border-radius:99px;font-size:13px;line-height:16px;font-weight:500}
+.sheet-day{flex:1;display:flex;flex-direction:column;gap:24px}
+
+/* Vidrio: dos niveles. Nivel 1 = paneles (blur 28). Nivel 2 = botones y etiquetas (blur 12). */
+:root{--glass:rgba(255,255,255,.72);--glass2:rgba(255,255,255,.6);--glass-b:rgba(255,255,255,.7);--glass-hi:rgba(255,255,255,.95)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(23,34,28,.7);--glass2:rgba(40,56,47,.6);--glass-b:rgba(255,255,255,.14);--glass-hi:rgba(255,255,255,.22)}}
+:root[data-theme="dark"]{--glass:rgba(23,34,28,.7);--glass2:rgba(40,56,47,.6);--glass-b:rgba(255,255,255,.14);--glass-hi:rgba(255,255,255,.22)}
+body.scene{--glass:rgba(255,255,255,.6);--glass2:rgba(255,255,255,.56);--glass-b:rgba(255,255,255,.7);--glass-hi:rgba(255,255,255,.95);--ink:#0E1C15;--mute:#33433A;--tint:rgba(14,28,21,.14);--line:rgba(14,28,21,.16);--p:#2A74C9;--c:#B87A00;--f:#7A3FBA;--good:#2E8B57;--accent:#B33510;--accent-ink:#B33510}
+.nav{left:0;right:0;bottom:0;padding:0 24px calc(16px + env(safe-area-inset-bottom));background:none;box-shadow:none;pointer-events:none}
+.nav .in{pointer-events:auto;max-width:432px;height:72px;padding:0 8px;border-radius:32px;background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);box-shadow:inset 0 0 0 1px var(--glass-b),inset 0 1px 0 var(--glass-hi),0 24px 48px -16px rgba(8,18,13,.38),0 8px 16px -8px rgba(8,18,13,.18)}
+.nav button.t.on{color:var(--ink)}
+.nav button.t.on span{color:var(--accent-ink)}
+.fab{background:var(--glass2);color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--glass-b),inset 0 1px 0 var(--glass-hi),0 16px 24px -8px rgba(8,18,13,.4);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.scene .card,.scene .tile{position:relative;background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);box-shadow:inset 0 0 0 1px var(--glass-b),inset 0 1px 0 var(--glass-hi),0 24px 48px -16px rgba(8,18,13,.38),0 8px 16px -8px rgba(8,18,13,.18)}
+.scene .icon,.scene .tag,.scene .pin{background:var(--glass2);color:var(--ink);-webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);box-shadow:inset 0 0 0 1px var(--glass-b),inset 0 1px 0 var(--glass-hi),0 8px 16px -8px rgba(8,18,13,.32)}
+.scene .warn{box-shadow:inset 0 0 0 2px var(--accent),0 24px 48px -16px rgba(8,18,13,.38)}
+.scene .icon[disabled]{opacity:1;color:var(--mute)}
+.scene .stage .track{background:rgba(255,255,255,.3)}
+.pin i{width:8px;height:8px;border-radius:50%;background:#C77700;box-shadow:0 0 0 4px rgba(199,119,0,.28)}
 /* Cuadrícula de revisión, tecla G */
 #g8{position:absolute;top:0;left:0;right:0;height:0;pointer-events:none;z-index:1000;display:none}
 #g8.on{display:block}
@@ -330,11 +345,11 @@ function viewToday(){
   var h='<header class="stage"><div class="top"><div class="d">'+logo(32)+'<span>'+(isToday?'Hoy <span class="mute" style="font-weight:400;text-transform:none">'+esc(dstr)+'</span>':esc(dstr))+'</span></div><div class="row tight"><button class="icon" data-act="day" data-n="-1" aria-label="Día anterior">‹</button><button class="icon" data-act="day" data-n="1" aria-label="Día siguiente"'+(isToday?' disabled':'')+'>›</button></div></div>'
    +'<div class="htop"><span class="lbl">'+(isToday?'Consumido hoy':'Consumido ese día')+'</span>'+((isToday&&streak()>1)?'<span class="tag">Racha '+streak()+' d</span>':'')+'</div>'
    +'<div class="big num" aria-label="Calorías consumidas">'+fmt(t.kcal)+'<small>kcal</small></div>'
-   +'<div class="status"><i class="dot" style="background:'+st.c+'"></i><span>'+esc(st.txt)+'</span></div>'
+   +'<div class="status"><i class="dot" style="background:'+st.c+'"></i><span>'+esc(st.txt).replace(' · ','\u00a0· ').replace(/ kcal/g,'\u00a0kcal')+'</span></div>'
    +'<div class="stack g8s"><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="'+pl.kcal+'" aria-valuenow="'+R(t.kcal)+'"><i style="width:'+pct+'%;background:'+st.c+'"></i>'+(st.exp!==null?'<b style="left:calc('+(st.exp*100).toFixed(1)+'% - 1px)"></b>':'')+'</div>'
    +'<div class="row sb cap num">'+(st.exp!==null?'<span><i class="mk"></i>Ritmo esperado ahora</span>':'<span>0</span>')+'<span>Meta '+fmt(pl.kcal)+' kcal</span></div></div>'
    +'<div class="pin" role="note"><i aria-hidden="true"></i><span>Piso 14 · Depto 1402</span></div></header><div class="sheet-day">';
-  if(pl.keto&&t.c>pl.c)h+='<div class="card stack g8s" style="box-shadow:inset 0 0 0 1px var(--accent)"><b>Pasaste tu límite de carbohidratos.</b><div class="mute">Tu siguiente comida: proteína y grasa, sin carbohidratos.</div></div>';
+  if(pl.keto&&t.c>pl.c)h+='<div class="card stack g8s warn"><b>Pasaste tu límite de carbohidratos.</b><div class="mute">Tu siguiente comida: proteína y grasa, sin carbohidratos.</div></div>';
   h+='<div class="tiles">'+tile('Proteína',t.p,pl.p,'var(--p)',false)+tile('Carbos',t.c,pl.c,'var(--c)',pl.keto)+tile('Grasa',t.f,pl.f,'var(--f)',false)+'</div>';
   var water=S.water[ui.date]||0,wpct=Math.min(100,water/pl.water*100),nx=nextInfo();
   var wc='<div class="card stack g8s"><div class="lbl">Agua</div><div class="v2 num">'+fmt(water)+'<small> ml</small></div><div class="bar"><i style="width:'+wpct+'%;background:var(--p)"></i></div><div class="cap num">de '+fmt(pl.water)+' ml'+((isToday&&nx.nw)?' · próxima '+f12(nx.nw.t):'')+'</div><div class="row"><button class="icon" data-act="water" data-n="-250" aria-label="Quitar un vaso">−</button><button class="icon" data-act="water" data-n="250" aria-label="Agregar un vaso">+</button></div></div>';
@@ -347,7 +362,7 @@ function viewToday(){
   MEALS.slice().sort(function(a,b){return mt[a[0]]-mt[b[0]]}).forEach(function(m){
     var es=(S.log[ui.date]||[]).filter(function(e){return e.meal===m[0]});
     var sub=es.reduce(function(a,e){return a+e.kcal},0);
-    h+='<div class="card flush"><div class="hrow"><div class="row tight" style="min-width:0"><span class="t">'+m[1]+'</span><span class="cap num">'+f12(mt[m[0]])+'</span></div><div class="row tight"><span class="num"><b>'+R(sub)+'</b> <span class="cap">kcal</span></span><button class="icon" data-act="add" data-meal="'+m[0]+'" aria-label="Agregar a '+m[1]+'">+</button></div></div>';
+    h+='<div class="card flush"><div class="hrow"><div style="min-width:0"><div class="t">'+m[1]+'</div><div class="cap num">'+f12(mt[m[0]])+'</div></div><div class="row tight"><span class="num"><b>'+R(sub)+'</b> <span class="cap">kcal</span></span><button class="icon" data-act="add" data-meal="'+m[0]+'" aria-label="Agregar a '+m[1]+'">+</button></div></div>';
     if(!es.length)h+='<div class="empty">Sin registros.</div>';
     es.forEach(function(e){
       var fav=S.favs.some(function(f){return f.name===e.name});
