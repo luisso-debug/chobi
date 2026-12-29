@@ -59,7 +59,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu
 .nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
 .nav .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 64px 1fr 1fr;align-items:center}
 .nav button.t{background:none;border:0;padding:6px 2px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
-.nav button.t span{font-size:20px;line-height:1}
+.nav button.t span{display:block;line-height:0}
 .nav button.t.on{color:var(--accent);font-weight:700}
 .fab{width:58px;height:58px;border-radius:20px;border:0;background:linear-gradient(135deg,var(--accent2),var(--accent));color:var(--on-accent);font-size:30px;line-height:1;margin:-26px auto 0;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .bar{height:8px;border-radius:99px;background:var(--tint);overflow:hidden}
@@ -85,6 +85,23 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu
 .bubble.a{background:var(--surface);border:1px solid var(--line);align-self:flex-start}
 .err{color:var(--accent);font-size:14px}
 svg text{fill:var(--mute);font-size:10px;font-family:var(--body)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
+.top .d{display:flex;align-items:center;gap:8px;font-weight:700;text-transform:capitalize}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.big{font:800 clamp(72px,24vw,104px)/.88 var(--display);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.big small{font:600 18px var(--body);letter-spacing:0;color:var(--mute);margin-left:8px}
+.status{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;text-wrap:balance}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.track{position:relative;height:14px;border-radius:99px;background:var(--tint)}
+.track i{display:block;height:100%;border-radius:99px;transition:width .4s}
+.track b{position:absolute;top:-4px;width:2px;height:22px;background:var(--ink);opacity:.55;border-radius:2px}
+.mk{display:inline-block;width:2px;height:11px;background:var(--ink);opacity:.55;margin-right:6px;vertical-align:-1px;border-radius:2px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;min-width:0}
+.v2{font:800 22px/1.1 var(--display)}
+.v2 small{font:500 13px var(--body);color:var(--mute)}
+.cell{display:flex;flex-direction:column;gap:6px;padding:14px;min-width:0}
+.icon.sm{width:32px;height:32px;font-size:16px;border-radius:10px}
 </style>
 <div id="app"></div>
 <div id="layer"></div>
@@ -175,18 +192,6 @@ function sched(p){
   var ml=Math.max(100,Math.ceil(pl.water/ts.length/50)*50);
   return {meals:meals,water:ts.map(function(t){return {t:t,ml:ml,k:'w'+t}}),plan:pl};
 }
-function nextCard(pl){
-  var sc=sched(prof()),now=new Date(),m=now.getHours()*60+now.getMinutes();
-  var logged=function(id){return (S.log[today()]||[]).some(function(x){return x.meal===id})};
-  var nm=sc.meals.filter(function(e){return e.t>=m-30&&!logged(e.id)})[0];
-  var nw=sc.water.filter(function(e){return e.t>=m})[0];
-  var left=Math.max(0,pl.c-dayTotals(today()).c);
-  var h='<div class="card" style="display:flex;flex-direction:column;gap:6px"><b>Siguiente</b>';
-  h+=nm?'<div class="row sb"><span>'+esc(nm.name)+'</span><span class="num mute">'+f12(nm.t)+' · ~'+nm.kcal+' kcal</span></div>':'<div class="mute" style="font-size:14px">Ya no quedan comidas por registrar hoy.</div>';
-  if(nw)h+='<div class="row sb"><span>Agua</span><span class="num mute">'+f12(nw.t)+' · '+nw.ml+' ml</span></div>';
-  if(pl.keto)h+='<div class="row sb"><span>Carbos que te quedan</span><span class="num"><b>'+R(left)+' g</b></span></div>';
-  return h+'</div>';
-}
 function schedCard(){
   var p=prof(),sc=sched(p);
   var h='<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Avisos y horarios</h2><div class="mute" style="font-size:14px">Horarios sugeridos según tu hora de despertar ('+f12(tm(p.wake))+') y de dormir ('+f12(tm(p.sleep))+'). Cámbialos arriba, en Perfil.</div>';
@@ -251,24 +256,52 @@ function macroBar(label,val,goal,color){
   var pct=goal>0?Math.min(100,val/goal*100):0;
   return '<div style="flex:1;min-width:0"><div class="row sb" style="font-size:13px"><b>'+label+'</b><span class="mute num">'+R(val)+' / '+goal+' g</span></div><div class="bar" style="margin-top:6px"><i style="width:'+pct+'%;background:'+color+'"></i></div></div>';
 }
+var fmt=function(n){return R(n).toLocaleString('es-MX')};
+function statusOf(pl,t,isToday){
+  var left=pl.kcal-t.kcal,out={exp:null};
+  if(isToday){var p=prof(),now=new Date(),m=now.getHours()*60+now.getMinutes(),W=tm(p.wake),Sl=tm(p.sleep);if(Sl<=W)Sl+=1440;out.exp=Math.min(1,Math.max(0,(m-W)/(Sl-W)));out.m=m}
+  if(t.kcal<=0){out.c='var(--mute)';out.txt=isToday?'Aún no registras nada hoy':'Sin registros este día';return out}
+  if(left<0){out.c='var(--accent)';out.txt='Te pasaste por '+fmt(-left)+' kcal';return out}
+  if(!isToday){out.c='var(--good)';out.txt='Cerraste con '+fmt(left)+' kcal de margen';return out}
+  var frac=t.kcal/pl.kcal;
+  if(frac>out.exp+0.15){out.c='var(--c)';out.txt='Vas adelantado · quedan '+fmt(left)+' kcal';return out}
+  if(out.m>12*60&&frac<out.exp-0.25){out.c='var(--c)';out.txt='Por debajo del ritmo · quedan '+fmt(left)+' kcal';return out}
+  out.c='var(--good)';out.txt='Vas bien · quedan '+fmt(left)+' kcal';return out;
+}
+function tile(label,val,goal,color,limit){
+  var over=val>goal,pct=goal>0?Math.min(100,val/goal*100):0;
+  return '<div class="tile"><div class="mute lbl">'+label+'</div><div class="v2 num">'+R(val)+'<small> g</small></div><div class="bar" style="margin:8px 0 6px"><i style="width:'+pct+'%;background:'+((limit&&over)?'var(--accent)':color)+'"></i></div><div class="mute num" style="font-size:12px">'+(limit?'máx ':'de ')+goal+' g</div></div>';
+}
+function nextInfo(){
+  var sc=sched(prof()),now=new Date(),m=now.getHours()*60+now.getMinutes();
+  var logged=function(id){return (S.log[today()]||[]).some(function(x){return x.meal===id})};
+  return {nm:sc.meals.filter(function(e){return e.t>=m-30&&!logged(e.id)})[0],nw:sc.water.filter(function(e){return e.t>=m})[0]};
+}
 function viewToday(){
-  var pl=plan(S.profile),t=dayTotals(ui.date),left=pl.kcal-t.kcal,over=left<0;
-  var C=2*Math.PI*60,frac=Math.min(1,t.kcal/pl.kcal);
-  var isToday=ui.date===today();
-  var label=isToday?'Hoy':new Date(ui.date+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
-  var water=S.water[ui.date]||0,wpct=Math.min(100,water/pl.water*100);
-  var h=brand('Cuenta bien, come mejor')+'<div class="row sb"><div><h1 style="text-transform:capitalize">'+esc(label)+'</h1>'+(isToday?'<div class="mute">'+esc(new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}))+'</div>':'')+'</div>'
-   +'<div class="row" style="gap:6px"><button class="icon" data-act="day" data-n="-1" aria-label="Día anterior">‹</button><button class="icon" data-act="day" data-n="1" aria-label="Día siguiente"'+(isToday?' disabled style="opacity:.4"':'')+'>›</button></div></div>';
-  h+='<div class="card"><div class="row" style="gap:16px"><div class="ring"><svg width="150" height="150" viewBox="0 0 150 150"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><circle cx="75" cy="75" r="60" fill="none" stroke="var(--tint)" stroke-width="14"/><circle cx="75" cy="75" r="60" fill="none" stroke="'+(over?'var(--c)':'url(#rg)')+'" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-frac)).toFixed(1)+'"/></svg><div class="c"><b class="num">'+Math.abs(left)+'</b><span class="mute" style="font-size:12px">'+(over?'kcal de más':'kcal restantes')+'</span></div></div>'
-   +'<div style="flex:1;display:flex;flex-direction:column;gap:10px"><div><div class="mute" style="font-size:13px">Consumidas</div><b class="num" style="font-size:22px">'+R(t.kcal)+'</b></div><div><div class="mute" style="font-size:13px">Meta diaria</div><b class="num" style="font-size:22px">'+pl.kcal+'</b></div>'+(streak()>1&&isToday?'<div class="chip" style="align-self:flex-start">Racha de '+streak()+' días</div>':'')+'</div></div>'
-   +'<div class="row" style="gap:12px;margin-top:16px">'+macroBar('Proteína',t.p,pl.p,'var(--p)')+macroBar(pl.keto?'Carbos máx':'Carbos',t.c,pl.c,(pl.keto&&t.c>pl.c)?'var(--accent)':'var(--c)')+macroBar('Grasa',t.f,pl.f,'var(--f)')+'</div></div>';
-  if(isToday)h+=nextCard(pl);
-  if(pl.keto&&t.c>pl.c)h+='<div class="card" style="border-color:var(--accent)"><b>Pasaste tu límite de carbohidratos de hoy.</b><div class="mute" style="font-size:14px">Tu siguiente comida: proteína y grasa, sin carbohidratos.</div></div>';
-  h+='<div class="card"><div class="row sb"><div><b>Agua</b><div class="mute num" style="font-size:14px">'+water+' / '+pl.water+' ml</div></div><div class="row"><button class="icon" data-act="water" data-n="-250" aria-label="Quitar un vaso">−</button><button class="icon" data-act="water" data-n="250" aria-label="Agregar un vaso">+</button></div></div><div class="bar" style="margin-top:10px"><i style="width:'+wpct+'%;background:var(--p)"></i></div></div>';
-  MEALS.forEach(function(m){
+  var pl=plan(S.profile),t=dayTotals(ui.date),isToday=ui.date===today();
+  var st=statusOf(pl,t,isToday),pct=Math.min(100,t.kcal/pl.kcal*100);
+  var sc=sched(prof()),mt={};sc.meals.forEach(function(e){mt[e.id]=e.t});
+  var dstr=new Date(ui.date+'T12:00:00').toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'}).replace(',','');
+  var h='<div class="top"><div class="d">'+logo(26)+'<span>'+(isToday?'Hoy <span class="mute" style="font-weight:500;text-transform:none">'+esc(dstr)+'</span>':esc(dstr))+'</span></div><div class="row" style="gap:6px">'+((isToday&&streak()>1)?'<span class="chip" style="padding:3px 10px;font-size:13px">Racha '+streak()+' d</span>':'')+'<button class="icon sm" data-act="day" data-n="-1" aria-label="Día anterior">‹</button><button class="icon sm" data-act="day" data-n="1" aria-label="Día siguiente"'+(isToday?' disabled style="opacity:.35"':'')+'>›</button></div></div>';
+  h+='<section class="card" style="padding:20px 20px 18px;display:flex;flex-direction:column;gap:12px" aria-label="Calorías consumidas"><div class="mute lbl">'+(isToday?'Consumido hoy':'Consumido ese día')+'</div>'
+   +'<div class="big num">'+fmt(t.kcal)+'<small>kcal</small></div>'
+   +'<div class="status"><i class="dot" style="background:'+st.c+'"></i><span>'+esc(st.txt)+'</span></div>'
+   +'<div><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="'+pl.kcal+'" aria-valuenow="'+R(t.kcal)+'"><i style="width:'+pct+'%;background:'+st.c+'"></i>'+(st.exp!==null?'<b style="left:calc('+(st.exp*100).toFixed(1)+'% - 1px)"></b>':'')+'</div>'
+   +'<div class="row sb mute num" style="font-size:13px;margin-top:8px">'+(st.exp!==null?'<span><i class="mk"></i>Ritmo esperado ahora</span>':'<span>0</span>')+'<span>Meta '+fmt(pl.kcal)+' kcal</span></div></div></section>';
+  if(pl.keto&&t.c>pl.c)h+='<div class="card" style="border-color:var(--accent);padding:14px 16px"><b>Pasaste tu límite de carbohidratos.</b><div class="mute" style="font-size:14px">Tu siguiente comida: proteína y grasa, sin carbohidratos.</div></div>';
+  h+='<div class="tiles">'+tile('Proteína',t.p,pl.p,'var(--p)',false)+tile(pl.keto?'Carbos':'Carbos',t.c,pl.c,'var(--c)',pl.keto)+tile('Grasa',t.f,pl.f,'var(--f)',false)+'</div>';
+  var water=S.water[ui.date]||0,wpct=Math.min(100,water/pl.water*100),nx=nextInfo();
+  var wc='<div class="card cell"><div class="row sb"><span class="mute lbl">Agua</span><div class="row" style="gap:6px"><button class="icon sm" data-act="water" data-n="-250" aria-label="Quitar un vaso">−</button><button class="icon sm" data-act="water" data-n="250" aria-label="Agregar un vaso">+</button></div></div><div class="v2 num">'+fmt(water)+'<small> ml</small></div><div class="bar"><i style="width:'+wpct+'%;background:var(--p)"></i></div><div class="mute num" style="font-size:12px">de '+fmt(pl.water)+' ml'+((isToday&&nx.nw)?' · próxima '+f12(nx.nw.t):'')+'</div></div>';
+  if(isToday){
+    var nc='<div class="card cell"><span class="mute lbl">Siguiente comida</span>'+(nx.nm?'<div class="v2">'+esc(nx.nm.name)+'</div><div class="mute num" style="font-size:13px">'+f12(nx.nm.t)+' · ~'+nx.nm.kcal+' kcal</div>':'<div class="v2">Listo por hoy</div><div class="mute" style="font-size:13px">No quedan comidas por registrar.</div>');
+    if(pl.keto)nc+='<div class="num" style="font-size:13px;margin-top:4px">Carbos libres: <b>'+R(Math.max(0,pl.c-t.c))+' g</b></div>';
+    nc+='</div>';
+    h+='<div class="grid2">'+wc+nc+'</div>';
+  }else h+=wc;
+  MEALS.slice().sort(function(a,b){return mt[a[0]]-mt[b[0]]}).forEach(function(m){
     var es=(S.log[ui.date]||[]).filter(function(e){return e.meal===m[0]});
     var sub=es.reduce(function(a,e){return a+e.kcal},0);
-    h+='<div class="card meal"><div class="row sb"><h2>'+m[1]+'</h2><div class="row"><span class="mute num">'+R(sub)+' kcal</span><button class="icon" data-act="add" data-meal="'+m[0]+'" aria-label="Agregar a '+m[1]+'">+</button></div></div>';
+    h+='<div class="card meal" style="padding:14px 16px"><div class="row sb"><div><b style="font:700 18px var(--display)">'+m[1]+'</b><span class="mute num" style="font-size:13px;margin-left:8px">'+f12(mt[m[0]])+'</span></div><div class="row"><span class="num"><b>'+R(sub)+'</b> <span class="mute" style="font-size:13px">kcal</span></span><button class="icon sm" data-act="add" data-meal="'+m[0]+'" aria-label="Agregar a '+m[1]+'">+</button></div></div>';
     if(!es.length)h+='<div class="mute" style="font-size:14px">Sin registros.</div>';
     es.forEach(function(e){
       var fav=S.favs.some(function(f){return f.name===e.name});
@@ -369,13 +402,18 @@ function readProfile(f){
   return p;
 }
 
+var ICON=(function(){var o=function(d){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'};return {
+today:o('<circle cx="12" cy="12" r="9" opacity=".35"/><path d="M12 3a9 9 0 0 1 9 9"/>'),
+progress:o('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
+coach:o('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
+profile:o('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>')}})();
 function render(){
   var app=$('#app'),h='';
   if(!S.profile)ui.tab='profile';
   h=ui.tab==='today'?viewToday():ui.tab==='progress'?viewProgress():ui.tab==='coach'?viewCoach():viewProfile();
   if(S.profile){
     var nb=function(k,i,l){return '<button class="t'+(ui.tab===k?' on':'')+'" data-act="tab" data-t="'+k+'"><span aria-hidden="true">'+i+'</span>'+l+'</button>'};
-    h+='<nav class="nav" aria-label="Principal"><div class="in">'+nb('today','◔','Hoy')+nb('progress','↗','Progreso')+'<button class="fab" data-act="add" data-meal="'+guessMeal()+'" aria-label="Agregar comida">+</button>'+nb('coach','✦','Chobi')+nb('profile','☺','Perfil')+'</div></nav>';
+    h+='<nav class="nav" aria-label="Principal"><div class="in">'+nb('today',ICON.today,'Hoy')+nb('progress',ICON.progress,'Progreso')+'<button class="fab" data-act="add" data-meal="'+guessMeal()+'" aria-label="Agregar comida">+</button>'+nb('coach',ICON.coach,'Chobi')+nb('profile',ICON.profile,'Perfil')+'</div></nav>';
   }
   var keep=document.activeElement&&document.activeElement.id;
   app.innerHTML=h;
