@@ -101,7 +101,7 @@ var uid=function(){return Math.random().toString(36).slice(2,9)};
 
 /* ---------- datos ---------- */
 var KEY='cal.v1';
-function def(){return {profile:null,log:{},water:{},weights:[],favs:[]}}
+function def(){return {profile:null,log:{},water:{},weights:[],favs:[],notif:false,nlog:{}}}
 function load(){try{var r=localStorage.getItem(KEY);if(r)return Object.assign(def(),JSON.parse(r))}catch(e){}return def()}
 var S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -122,7 +122,14 @@ var DB=[
 ['Yogur natural (1 vaso)',120,8,12,4],['Queso fresco (50 g)',130,9,2,10],['Queso Oaxaca (30 g)',100,7,1,8],['Café con leche (1 taza)',70,4,6,3],
 ['Refresco de cola (355 ml)',150,0,39,0],['Jugo de naranja (1 vaso)',110,2,26,0],['Cerveza (355 ml)',150,1,13,0],['Agua de horchata (1 vaso)',180,2,38,3],
 ['Papas fritas (1 bolsa chica)',160,2,15,10],['Galletas Marías (5)',110,2,20,3],['Barra de proteína',210,20,22,7],['Cacahuates (30 g)',170,7,5,14],
-['Pizza (1 rebanada)',285,12,36,10],['Hamburguesa sencilla',520,26,40,28],['Hot dog',300,11,24,17],['Elote con mayonesa y queso',260,7,32,12]
+['Pizza (1 rebanada)',285,12,36,10],['Hamburguesa sencilla',520,26,40,28],['Hot dog',300,11,24,17],['Elote con mayonesa y queso',260,7,32,12],
+['Tocino (3 rebanadas)',130,9,0,10],['Chicharrón de cerdo (30 g)',150,17,0,9],['Atún en agua (1 lata)',120,26,0,1],['Salmón a la plancha (150 g)',310,34,0,18],
+['Carne molida de res (150 g)',330,30,0,22],['Muslo de pollo con piel (1)',210,22,0,13],['Huevos estrellados con tocino (2 huevos)',280,18,1,22],['Omelette de queso y espinacas',320,22,3,24],
+['Camarones al ajillo (150 g)',210,28,2,10],['Jamón de pavo (3 rebanadas)',60,9,2,2],['Espinacas crudas (2 tazas)',14,2,2,0],['Brócoli al vapor (1/2 taza)',28,2,6,0],
+['Calabacitas salteadas (1/2 taza)',40,1,4,3],['Coliflor al vapor (1/2 taza)',14,1,3,0],['Pepino (1/2 taza)',8,0,2,0],['Jitomate (1/2 pieza)',11,1,2,0],
+['Lechuga romana (2 tazas)',16,1,3,0],['Aceite de oliva (1 cda)',120,0,0,14],['Mantequilla (1 cda)',100,0,0,11],['Queso crema (30 g)',100,2,1,10],
+['Queso manchego (30 g)',110,7,0,9],['Crema ácida (2 cdas)',60,1,1,6],['Almendras (30 g)',170,6,6,15],['Nueces (30 g)',190,4,4,19],
+['Café negro con crema (1 taza)',50,0,1,5],['Mayonesa (1 cda)',90,0,0,10],['Aguacate entero',320,4,17,29]
 ].map(function(a){return {name:a[0],kcal:a[1],p:a[2],c:a[3],f:a[4]}});
 
 /* ---------- plan ---------- */
@@ -133,10 +140,10 @@ function plan(p){
   var kcal=R(tdee+delta);
   if(p.goal==='lose')kcal=Math.max(kcal,p.sex==='m'?1500:1200);
   if(p.manual>0)kcal=R(p.manual);
-  var pr=R(p.weight*(p.goal==='maintain'?1.4:1.8));
-  var fat=R(kcal*0.25/9);
-  var carb=Math.max(0,R((kcal-pr*4-fat*9)/4));
-  return {kcal:kcal,p:pr,c:carb,f:fat,water:Math.max(1500,R(p.weight*35/250)*250),tdee:R(tdee)};
+  var keto=p.diet==='keto',pr,fat,carb;
+  if(keto){pr=R(p.weight*1.5);carb=20;fat=Math.max(0,R((kcal-pr*4-carb*4)/9))}
+  else{pr=R(p.weight*(p.goal==='maintain'?1.4:1.8));fat=R(kcal*0.25/9);carb=Math.max(0,R((kcal-pr*4-fat*9)/4))}
+  return {kcal:kcal,p:pr,c:carb,f:fat,keto:keto,water:Math.max(1500,R(p.weight*35/250)*250),tdee:R(tdee)};
 }
 function dayTotals(d){
   var t={kcal:0,p:0,c:0,f:0};
@@ -150,8 +157,91 @@ function streak(){
   return n;
 }
 
+/* ---------- horarios y avisos ---------- */
+var pad=function(n){return String(n).padStart(2,'0')};
+function prof(){return Object.assign({diet:'std',wake:'07:00',sleep:'23:00',waterEvery:2},S.profile||{})}
+function tm(x){var a=String(x||'07:00').split(':');return (+a[0])*60+(+a[1]||0)}
+function f12(min){min=((min%1440)+1440)%1440;var h=Math.floor(min/60),m=min%60;return (h%12||12)+':'+pad(m)+' '+(h<12?'a. m.':'p. m.')}
+function sched(p){
+  var pl=plan(p),W=tm(p.wake),Sl=tm(p.sleep);if(Sl<=W)Sl+=1440;
+  var rd=function(x){return Math.round(x/15)*15};
+  var d=rd(W+60),n=rd(Sl-180),c=rd(d+270);
+  if(n-c<240)c=rd((d+n)/2);
+  var sn=rd((c+n)/2);
+  var meals=[['d','Desayuno',d,0.25],['c','Comida',c,0.35],['s','Colación',sn,0.10],['n','Cena',n,0.30]].map(function(a){return {id:a[0],name:a[1],t:a[2],kcal:R(pl.kcal*a[3]/10)*10,k:a[0]}}).sort(function(a,b){return a.t-b.t});
+  var every=Math.max(1,parseFloat(p.waterEvery)||2)*60,start=W+30,end=Sl-60,ts=[];
+  for(var t=start;t<=end;t+=every)ts.push(t);
+  if(!ts.length)ts=[start];
+  var ml=Math.max(100,Math.ceil(pl.water/ts.length/50)*50);
+  return {meals:meals,water:ts.map(function(t){return {t:t,ml:ml,k:'w'+t}}),plan:pl};
+}
+function nextCard(pl){
+  var sc=sched(prof()),now=new Date(),m=now.getHours()*60+now.getMinutes();
+  var logged=function(id){return (S.log[today()]||[]).some(function(x){return x.meal===id})};
+  var nm=sc.meals.filter(function(e){return e.t>=m-30&&!logged(e.id)})[0];
+  var nw=sc.water.filter(function(e){return e.t>=m})[0];
+  var left=Math.max(0,pl.c-dayTotals(today()).c);
+  var h='<div class="card" style="display:flex;flex-direction:column;gap:6px"><b>Siguiente</b>';
+  h+=nm?'<div class="row sb"><span>'+esc(nm.name)+'</span><span class="num mute">'+f12(nm.t)+' · ~'+nm.kcal+' kcal</span></div>':'<div class="mute" style="font-size:14px">Ya no quedan comidas por registrar hoy.</div>';
+  if(nw)h+='<div class="row sb"><span>Agua</span><span class="num mute">'+f12(nw.t)+' · '+nw.ml+' ml</span></div>';
+  if(pl.keto)h+='<div class="row sb"><span>Carbos que te quedan</span><span class="num"><b>'+R(left)+' g</b></span></div>';
+  return h+'</div>';
+}
+function schedCard(){
+  var p=prof(),sc=sched(p);
+  var h='<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Avisos y horarios</h2><div class="mute" style="font-size:14px">Horarios sugeridos según tu hora de despertar ('+f12(tm(p.wake))+') y de dormir ('+f12(tm(p.sleep))+'). Cámbialos arriba, en Perfil.</div>';
+  sc.meals.forEach(function(e){h+='<div class="row sb"><span>'+esc(e.name)+'</span><span class="num mute">'+f12(e.t)+' · ~'+e.kcal+' kcal</span></div>'});
+  h+='<div class="mute" style="font-size:14px">Agua, '+sc.water[0].ml+' ml a las: '+sc.water.map(function(e){return f12(e.t)}).join(', ')+'.</div>';
+  h+='<div class="row" style="flex-wrap:wrap"><button class="btn ghost" data-act="notif">'+(S.notif?'Desactivar avisos':'Activar avisos')+'</button><button class="btn" data-act="ics">Descargar calendario</button></div>';
+  h+='<div class="mute" style="font-size:13px">Los avisos de Chobi suenan solo si la app está abierta o en segundo plano. Para que te avise siempre, descarga el calendario y ábrelo en tu celular: cada evento trae su alarma y se repite todos los días.</div>';
+  if(ui.smsg)h+='<div class="mute" style="font-size:14px">'+esc(ui.smsg)+'</div>';
+  return h+'</div>';
+}
+function icsText(t){return String(t).replace(/[,;]/g,function(c){return '\\'+c})}
+function downloadIcs(){
+  var p=prof(),sc=sched(p),pl=sc.plan,b=today().replace(/-/g,'');
+  var stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Chobi//ES','CALSCALE:GREGORIAN'];
+  function ev(k,t,title,desc){
+    t=((t%1440)+1440)%1440;
+    L.push('BEGIN:VEVENT','UID:'+k+'-'+b+'@chobi','DTSTAMP:'+stamp,'DTSTART:'+b+'T'+pad(Math.floor(t/60))+pad(t%60)+'00','DURATION:PT15M','RRULE:FREQ=DAILY','SUMMARY:'+icsText(title),'DESCRIPTION:'+icsText(desc),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsText(title),'TRIGGER:PT0M','END:VALARM','END:VEVENT');
+  }
+  sc.water.forEach(function(e){ev(e.k,e.t,'Chobi: toma agua ('+e.ml+' ml)','Meta de hoy: '+pl.water+' ml')});
+  sc.meals.forEach(function(e){ev('m'+e.id,e.t,'Chobi: '+e.name,'Aprox. '+e.kcal+' kcal.'+(pl.keto?' Keto: máximo '+pl.c+' g de carbohidratos al día.':''))});
+  L.push('END:VCALENDAR');
+  try{
+    var url=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));
+    var a=document.createElement('a');a.href=url;a.download='chobi-avisos.ics';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},4000);
+    ui.smsg='Calendario descargado. Ábrelo para agregarlo a tu calendario: los eventos se repiten todos los días.';
+  }catch(e){ui.smsg='No pude generar el calendario en este navegador.'}
+  render();
+}
+function notify(title,body,tag){
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){r.showNotification(title,{body:body,icon:'icon-192.png',tag:tag})}).catch(function(){new Notification(title,{body:body,tag:tag})})}
+    else new Notification(title,{body:body,tag:tag});
+  }catch(e){}
+}
+function tick(){
+  if(!S.profile||!S.notif||!('Notification' in window)||Notification.permission!=='granted')return;
+  var now=new Date(),m=now.getHours()*60+now.getMinutes(),d=today();
+  if(S.nlog.d!==d)S.nlog={d:d,k:{}};
+  var sc=sched(prof()),pl=sc.plan,done=false;
+  sc.water.forEach(function(e){
+    var t=e.t%1440;
+    if(m>=t&&m<t+10&&!S.nlog.k[e.k]){S.nlog.k[e.k]=1;done=true;if((S.water[d]||0)<pl.water)notify('Hora de tomar agua',e.ml+' ml. Llevas '+(S.water[d]||0)+' de '+pl.water+' ml.',e.k)}
+  });
+  sc.meals.forEach(function(e){
+    var t=e.t%1440;
+    if(m>=t&&m<t+10&&!S.nlog.k[e.k]){S.nlog.k[e.k]=1;done=true;if(!(S.log[d]||[]).some(function(x){return x.meal===e.id}))notify('Hora de '+e.name.toLowerCase(),'Aprox. '+e.kcal+' kcal.'+(pl.keto?' Keto: cuida tus carbohidratos.':''),e.k)}
+  });
+  if(done)save();
+}
+
 /* ---------- estado de interfaz ---------- */
-var ui={tab:S.profile?'today':'profile',date:today(),sheet:null,chat:[],chatBusy:false,chatErr:'',msg:''};
+
+var ui={tab:S.profile?'today':'profile',date:today(),sheet:null,chat:[],chatBusy:false,chatErr:'',msg:'',smsg:''};
 
 /* ---------- marca ---------- */
 function logo(n){return '<svg width="'+n+'" height="'+n+'" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#lg)"/><path d="M9 20h22a11 11 0 0 1-22 0z" fill="#fff"/><path d="M20 18c0-6 3-9 8-9 0 5-3 9-8 9z" fill="#fff"/></svg>'}
@@ -171,7 +261,9 @@ function viewToday(){
    +'<div class="row" style="gap:6px"><button class="icon" data-act="day" data-n="-1" aria-label="Día anterior">‹</button><button class="icon" data-act="day" data-n="1" aria-label="Día siguiente"'+(isToday?' disabled style="opacity:.4"':'')+'>›</button></div></div>';
   h+='<div class="card"><div class="row" style="gap:16px"><div class="ring"><svg width="150" height="150" viewBox="0 0 150 150"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><circle cx="75" cy="75" r="60" fill="none" stroke="var(--tint)" stroke-width="14"/><circle cx="75" cy="75" r="60" fill="none" stroke="'+(over?'var(--c)':'url(#rg)')+'" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-frac)).toFixed(1)+'"/></svg><div class="c"><b class="num">'+Math.abs(left)+'</b><span class="mute" style="font-size:12px">'+(over?'kcal de más':'kcal restantes')+'</span></div></div>'
    +'<div style="flex:1;display:flex;flex-direction:column;gap:10px"><div><div class="mute" style="font-size:13px">Consumidas</div><b class="num" style="font-size:22px">'+R(t.kcal)+'</b></div><div><div class="mute" style="font-size:13px">Meta diaria</div><b class="num" style="font-size:22px">'+pl.kcal+'</b></div>'+(streak()>1&&isToday?'<div class="chip" style="align-self:flex-start">Racha de '+streak()+' días</div>':'')+'</div></div>'
-   +'<div class="row" style="gap:12px;margin-top:16px">'+macroBar('Proteína',t.p,pl.p,'var(--p)')+macroBar('Carbos',t.c,pl.c,'var(--c)')+macroBar('Grasa',t.f,pl.f,'var(--f)')+'</div></div>';
+   +'<div class="row" style="gap:12px;margin-top:16px">'+macroBar('Proteína',t.p,pl.p,'var(--p)')+macroBar(pl.keto?'Carbos máx':'Carbos',t.c,pl.c,(pl.keto&&t.c>pl.c)?'var(--accent)':'var(--c)')+macroBar('Grasa',t.f,pl.f,'var(--f)')+'</div></div>';
+  if(isToday)h+=nextCard(pl);
+  if(pl.keto&&t.c>pl.c)h+='<div class="card" style="border-color:var(--accent)"><b>Pasaste tu límite de carbohidratos de hoy.</b><div class="mute" style="font-size:14px">Tu siguiente comida: proteína y grasa, sin carbohidratos.</div></div>';
   h+='<div class="card"><div class="row sb"><div><b>Agua</b><div class="mute num" style="font-size:14px">'+water+' / '+pl.water+' ml</div></div><div class="row"><button class="icon" data-act="water" data-n="-250" aria-label="Quitar un vaso">−</button><button class="icon" data-act="water" data-n="250" aria-label="Agregar un vaso">+</button></div></div><div class="bar" style="margin-top:10px"><i style="width:'+wpct+'%;background:var(--p)"></i></div></div>';
   MEALS.forEach(function(m){
     var es=(S.log[ui.date]||[]).filter(function(e){return e.meal===m[0]});
@@ -229,7 +321,7 @@ function viewProgress(){
 
 function viewCoach(){
   var h='<h1>Pregúntale a Chobi</h1><div class="mute">Pregunta sobre tu día, tus macros o qué comer con las calorías que te quedan.</div>';
-  var chips=['¿Qué cenar con lo que me queda?','¿Cómo voy hoy?','Dame ideas con más proteína','Resume mi semana'];
+  var chips=S.profile.diet==='keto'?['Ideas de desayuno keto para mañana','¿Cuántos carbos me quedan hoy?','Cena keto con lo que me queda','Resume mi semana']:['¿Qué cenar con lo que me queda?','¿Cómo voy hoy?','Dame ideas con más proteína','Resume mi semana'];
   if(!ui.chat.length)h+='<div class="row" style="flex-wrap:wrap">'+chips.map(function(c){return '<button class="chip" data-act="ask" data-q="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'</div>';
   h+='<div style="display:flex;flex-direction:column;gap:8px">'+ui.chat.map(function(m){return '<div class="bubble '+(m.role==='user'?'u':'a')+'">'+esc(m.content)+'</div>'}).join('');
   if(ui.chatBusy)h+='<div class="bubble a mute">Pensando…</div>';
@@ -241,7 +333,7 @@ function viewCoach(){
 
 function opt(v,cur,l){return '<option value="'+v+'"'+(String(v)===String(cur)?' selected':'')+'>'+l+'</option>'}
 function viewProfile(){
-  var p=S.profile||{sex:'m',age:35,height:172,weight:80,target:74,activity:1.375,goal:'lose',pace:0.5,manual:0};
+  var p=Object.assign({sex:'m',age:35,height:172,weight:80,target:74,activity:1.375,goal:'lose',pace:0.5,manual:0},prof());
   var first=!S.profile;
   var h=first?'<div class="hero">'+logo(52)+'<h1 style="font-size:34px;color:inherit">Hola, soy Chobi</h1><div>Cuento tus calorías con foto o texto. Dime tus datos y armo tu plan.</div></div>':'<h1>Perfil</h1>';
   h+='<form class="card" data-form="profile" style="display:flex;flex-direction:column;gap:12px"><div class="grid2">'
@@ -254,8 +346,12 @@ function viewProfile(){
    +'<label class="f">Actividad<select name="activity">'+opt(1.2,p.activity,'Sedentaria, poco ejercicio')+opt(1.375,p.activity,'Ligera, 1 a 3 días por semana')+opt(1.55,p.activity,'Moderada, 3 a 5 días')+opt(1.725,p.activity,'Alta, 6 a 7 días')+'</select></label>'
    +'<div class="grid2"><label class="f">Ritmo semanal<select name="pace">'+opt(0.25,p.pace,'Suave, 0.25 kg')+opt(0.5,p.pace,'Moderado, 0.5 kg')+opt(0.75,p.pace,'Rápido, 0.75 kg')+'</select></label>'
    +'<label class="f">Meta manual (kcal)<input name="manual" type="number" inputmode="numeric" min="0" placeholder="Automática" value="'+(p.manual||'')+'"></label></div>'
+   +'<label class="f">Dieta<select name="diet">'+opt('std',p.diet,'Estándar')+opt('keto',p.diet,'Keto estricta, 20 g de carbohidratos al día')+'</select></label>'
+   +'<div class="grid2"><label class="f">Despierto a las<input name="wake" type="time" value="'+esc(p.wake)+'"></label><label class="f">Duermo a las<input name="sleep" type="time" value="'+esc(p.sleep)+'"></label></div>'
+   +'<label class="f">Aviso de agua cada<select name="waterEvery">'+opt(1,p.waterEvery,'1 hora')+opt(2,p.waterEvery,'2 horas')+opt(3,p.waterEvery,'3 horas')+'</select></label>'
    +'<div id="planbox"></div><button class="btn block" type="submit">'+(first?'Empezar':'Guardar cambios')+'</button></form>';
   if(!first){
+    h+=schedCard();
     h+='<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>IA de Chobi</h2><div class="mute" style="font-size:14px">'+(apiKey()?'Llave guardada en este teléfono. La IA está activa.':'Para foto, texto y coach pega tu llave de API de Anthropic (console.anthropic.com). Se cobra por uso a tu cuenta. La llave solo se guarda aquí.')+'</div><input id="keyin" type="password" autocomplete="off" placeholder="'+(apiKey()?'Pega una llave nueva para cambiarla':'sk-ant-…')+'" aria-label="Llave de API de Anthropic"><div class="row"><button class="btn" data-act="savekey">Guardar llave</button>'+(apiKey()?'<button class="btn line" data-act="delkey">Quitar</button>':'')+'</div></div>';
     h+='<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Respaldo</h2><div class="mute" style="font-size:14px">Tus datos viven en este navegador. Copia el respaldo para guardarlo o pasarlo a otro dispositivo.</div><div class="row"><button class="btn ghost" data-act="copyb">Copiar respaldo</button><button class="btn line" data-act="showrestore">Restaurar</button></div><div id="restore"></div>'+(ui.msg?'<div class="mute" style="font-size:14px">'+esc(ui.msg)+'</div>':'')+'</div>';
   }
@@ -264,11 +360,11 @@ function viewProfile(){
 function planBox(f){
   var p=readProfile(f);if(!p)return '<div class="mute">Completa los datos para ver tu plan.</div>';
   var pl=plan(p);
-  return '<div style="background:var(--tint);border-radius:14px;padding:12px"><div class="mute" style="font-size:13px">Tu meta diaria</div><b class="num" style="font-family:var(--display);font-size:30px">'+pl.kcal+' kcal</b><div class="num mute" style="font-size:14px">Proteína '+pl.p+' g · Carbos '+pl.c+' g · Grasa '+pl.f+' g · Agua '+pl.water+' ml</div><div class="mute" style="font-size:12px;margin-top:4px">Gasto estimado '+pl.tdee+' kcal al día. Es una estimación general, no un consejo médico.</div></div>';
+  return '<div style="background:var(--tint);border-radius:14px;padding:12px"><div class="mute" style="font-size:13px">Tu meta diaria</div><b class="num" style="font-family:var(--display);font-size:30px">'+pl.kcal+' kcal</b><div class="num mute" style="font-size:14px">Proteína '+pl.p+' g · Carbos '+pl.c+' g · Grasa '+pl.f+' g · Agua '+pl.water+' ml</div><div class="mute" style="font-size:12px;margin-top:4px">Gasto estimado '+pl.tdee+' kcal al día. Es una estimación general, no un consejo médico.</div>'+(p.diet==='keto'?'<div class="mute" style="font-size:12px;margin-top:6px">Keto estricta: máximo 20 g de carbohidratos totales al día. Chobi cuenta carbohidratos totales, sin restar fibra, así que es la versión más estricta. Si tomas medicamentos para diabetes o presión, o tienes problemas de riñón o hígado, consulta a tu médico antes de empezar.</div>':'')+'</div>';
 }
 function readProfile(f){
   var g=function(n){return parseFloat(f.elements[n].value)};
-  var p={sex:f.elements.sex.value,age:g('age'),height:g('height'),weight:g('weight'),target:g('target'),activity:g('activity'),goal:f.elements.goal.value,pace:g('pace'),manual:g('manual')||0};
+  var p={sex:f.elements.sex.value,age:g('age'),height:g('height'),weight:g('weight'),target:g('target'),activity:g('activity'),goal:f.elements.goal.value,pace:g('pace'),manual:g('manual')||0,diet:f.elements.diet.value,wake:f.elements.wake.value||'07:00',sleep:f.elements.sleep.value||'23:00',waterEvery:g('waterEvery')||2};
   if(!(p.age>0&&p.height>0&&p.weight>0&&p.target>0))return null;
   return p;
 }
@@ -294,14 +390,15 @@ function closeSheet(){if(ui.sheet&&ui.sheet.prev)try{URL.revokeObjectURL(ui.shee
 function sheetRes(q){
   q=(q||'').toLowerCase().trim();
   var base=S.favs.map(function(f){return Object.assign({fav:1},f)}).concat(DB);
-  if(q)base=base.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1});
-  else base=S.favs.map(function(f){return Object.assign({fav:1},f)});
-  return base.slice(0,25);
+  var keto=prof().diet==='keto';
+  if(q){base=base.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1});if(keto)base=base.slice().sort(function(a,b){return (a.c>6)-(b.c>6)})}
+  else{base=S.favs.map(function(f){return Object.assign({fav:1},f)});if(keto)base=base.concat(DB.filter(function(x){return x.c<=6}))}
+  return base.slice(0,30);
 }
 function resHtml(){
   var r=sheetRes(ui.sheet.q);
   if(!r.length)return '<div class="mute">'+(ui.sheet.q?'Sin resultados. Prueba la pestaña Describir para que la IA lo calcule.':'Aún no tienes favoritos. Busca un alimento o marca con ★ en tu diario.')+'</div>';
-  return r.map(function(x,i){return '<button class="item" data-act="pick" data-i="'+i+'"><span>'+(x.fav?'★ ':'')+esc(x.name)+'</span><b class="num">'+x.kcal+'</b></button>'}).join('');
+  return r.map(function(x,i){return '<button class="item" data-act="pick" data-i="'+i+'"><span>'+(x.fav?'★ ':'')+esc(x.name)+'</span><span class="num mute" style="white-space:nowrap">C '+x.c+' g · <b style="color:var(--ink)">'+x.kcal+'</b></span></button>'}).join('');
 }
 function drawSheet(){
   var s=ui.sheet;if(!s)return;
@@ -324,8 +421,8 @@ function drawSheet(){
   }
   if(s.err)h+='<div class="err">'+esc(s.err)+'</div>';
   if(s.items.length){
-    var tot=s.items.reduce(function(a,x){return a+x.kcal*x.x},0);
-    h+='<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row sb"><b>Por agregar</b><span class="mute num">'+R(tot)+' kcal</span></div><div class="draft mute" style="font-size:12px"><span>Alimento</span><span>kcal</span><span>Porc.</span><span></span></div>';
+    var tot=s.items.reduce(function(a,x){return a+x.kcal*x.x},0),ct=s.items.reduce(function(a,x){return a+x.c*x.x},0),pp=plan(prof()),warn=(pp.keto&&dayTotals(ui.date).c+ct>pp.c)?'<div class="err">Con esto pasas tu límite de '+pp.c+' g de carbohidratos de hoy.</div>':'';
+    h+='<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="row sb"><b>Por agregar</b><span class="mute num">'+R(tot)+' kcal · C '+R(ct)+' g</span></div>'+warn+'<div class="draft mute" style="font-size:12px"><span>Alimento</span><span>kcal</span><span>Porc.</span><span></span></div>';
     s.items.forEach(function(x,i){h+='<div class="draft"><input data-d="name" data-i="'+i+'" value="'+esc(x.name)+'" aria-label="Nombre"><input data-d="kcal" data-i="'+i+'" type="number" inputmode="numeric" value="'+R(x.kcal)+'" aria-label="Calorías"><input data-d="x" data-i="'+i+'" type="number" inputmode="decimal" step="0.5" min="0.5" value="'+x.x+'" aria-label="Porciones"><button class="mini" data-act="drop" data-i="'+i+'" aria-label="Quitar">✕</button></div>'});
     h+='<button class="btn block" data-act="commit">Agregar al diario</button></div>';
   }
@@ -414,7 +511,7 @@ async function askCoach(q){
     var sm=await getSample();if(!sm)throw {code:'none'};
     var pl=plan(S.profile),t=dayTotals(today());
     var week=[];for(var i=6;i>=0;i--){var d=shift(today(),-i);week.push(d+': '+R(dayTotals(d).kcal)+' kcal')}
-    var ctx='Eres Chobi, un coach de nutrición amable y directo. Responde en español de México, en texto plano sin markdown, máximo 120 palabras, con acciones concretas. Si piden ideas u opciones de comida, da siempre 3 opciones concretas con calorías aproximadas y proteína, ajustadas a lo que les queda del día; si piden algo para mañana, usa la meta diaria completa. No eres médico: si hay temas de salud, sugiere consultar a un profesional.\nDatos del usuario: objetivo '+S.profile.goal+', peso '+S.profile.weight+' kg, meta '+S.profile.target+' kg. Meta diaria '+pl.kcal+' kcal, proteína '+pl.p+' g, carbos '+pl.c+' g, grasa '+pl.f+' g.\nHoy lleva '+R(t.kcal)+' kcal (P '+R(t.p)+', C '+R(t.c)+', G '+R(t.f)+'). Comidas de hoy: '+((S.log[today()]||[]).map(function(e){return e.name+' ('+R(e.kcal)+')'}).join('; ')||'ninguna')+'.\nÚltimos 7 días: '+week.join(', ')+'.';
+    var ctx='Eres Chobi, un coach de nutrición amable y directo. Responde en español de México, en texto plano sin markdown, máximo 120 palabras, con acciones concretas. Si piden ideas u opciones de comida, da siempre 3 opciones concretas con calorías aproximadas y proteína, ajustadas a lo que les queda del día; si piden algo para mañana, usa la meta diaria completa. No eres médico: si hay temas de salud, sugiere consultar a un profesional.\nDieta: '+(pl.keto?'keto estricta, máximo 20 g de carbohidratos totales al día. Toda sugerencia de comida debe ser keto y fácil de conseguir en México, con los carbohidratos aproximados de cada opción.':'estándar.')+'\nDatos del usuario: objetivo '+S.profile.goal+', peso '+S.profile.weight+' kg, meta '+S.profile.target+' kg. Meta diaria '+pl.kcal+' kcal, proteína '+pl.p+' g, carbos '+pl.c+' g, grasa '+pl.f+' g.\nHoy lleva '+R(t.kcal)+' kcal (P '+R(t.p)+', C '+R(t.c)+', G '+R(t.f)+'). Comidas de hoy: '+((S.log[today()]||[]).map(function(e){return e.name+' ('+R(e.kcal)+')'}).join('; ')||'ninguna')+'.\nÚltimos 7 días: '+week.join(', ')+'.';
     var hist=ui.chat.slice(-8).map(function(m){return {role:m.role,content:m.content}});
     while(hist.length&&hist[0].role!=='user')hist.shift();
     hist[0]={role:'user',content:ctx+'\n\nMensaje: '+hist[0].content};
@@ -466,6 +563,12 @@ document.addEventListener('click',function(ev){
   }
   else if(a==='savekey'){var kv=$('#keyin').value.trim();if(kv.indexOf('sk-ant-')===0){try{localStorage.setItem(KEYK,kv)}catch(e){}ui.msg='Llave guardada.'}else ui.msg='La llave debe empezar con sk-ant-.';render()}
   else if(a==='delkey'){try{localStorage.removeItem(KEYK)}catch(e){}ui.msg='Llave eliminada.';render()}
+  else if(a==='ics'){downloadIcs()}
+  else if(a==='notif'){
+    if(!('Notification' in window)){ui.smsg='Este navegador no permite avisos. Usa el calendario.';render();return}
+    if(S.notif){S.notif=false;save();ui.smsg='Avisos desactivados.';render();return}
+    Notification.requestPermission().then(function(r){S.notif=(r==='granted');save();ui.smsg=S.notif?'Avisos activados. Sonarán con la app abierta o en segundo plano.':'No diste permiso. Actívalo en los ajustes del navegador o usa el calendario.';render()});
+  }
   else if(a==='showrestore'){$('#restore').innerHTML='<div style="display:flex;flex-direction:column;gap:8px"><textarea id="rtxt" rows="4" placeholder="Pega aquí tu respaldo" aria-label="Pegar respaldo"></textarea><button class="btn" data-act="dorestore">Restaurar datos</button></div>'}
   else if(a==='dorestore'){
     try{var o=JSON.parse($('#rtxt').value);if(!o||typeof o!=='object'||!o.profile)throw 0;S=Object.assign(def(),o);save();ui.tab='today';ui.msg='';render()}catch(e){ui.msg='El respaldo no es válido.';render()}
@@ -519,6 +622,7 @@ document.addEventListener('submit',function(ev){
 });
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&ui.sheet)closeSheet()});
 render();
+setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});tick();
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 })();
