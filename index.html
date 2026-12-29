@@ -414,8 +414,9 @@ async function askCoach(q){
     var sm=await getSample();if(!sm)throw {code:'none'};
     var pl=plan(S.profile),t=dayTotals(today());
     var week=[];for(var i=6;i>=0;i--){var d=shift(today(),-i);week.push(d+': '+R(dayTotals(d).kcal)+' kcal')}
-    var ctx='Eres Chobi, un coach de nutrición amable y directo. Responde en español de México, en texto plano sin markdown, máximo 120 palabras, con acciones concretas. No eres médico: si hay temas de salud, sugiere consultar a un profesional.\nDatos del usuario: objetivo '+S.profile.goal+', peso '+S.profile.weight+' kg, meta '+S.profile.target+' kg. Meta diaria '+pl.kcal+' kcal, proteína '+pl.p+' g, carbos '+pl.c+' g, grasa '+pl.f+' g.\nHoy lleva '+R(t.kcal)+' kcal (P '+R(t.p)+', C '+R(t.c)+', G '+R(t.f)+'). Comidas de hoy: '+((S.log[today()]||[]).map(function(e){return e.name+' ('+R(e.kcal)+')'}).join('; ')||'ninguna')+'.\nÚltimos 7 días: '+week.join(', ')+'.';
+    var ctx='Eres Chobi, un coach de nutrición amable y directo. Responde en español de México, en texto plano sin markdown, máximo 120 palabras, con acciones concretas. Si piden ideas u opciones de comida, da siempre 3 opciones concretas con calorías aproximadas y proteína, ajustadas a lo que les queda del día; si piden algo para mañana, usa la meta diaria completa. No eres médico: si hay temas de salud, sugiere consultar a un profesional.\nDatos del usuario: objetivo '+S.profile.goal+', peso '+S.profile.weight+' kg, meta '+S.profile.target+' kg. Meta diaria '+pl.kcal+' kcal, proteína '+pl.p+' g, carbos '+pl.c+' g, grasa '+pl.f+' g.\nHoy lleva '+R(t.kcal)+' kcal (P '+R(t.p)+', C '+R(t.c)+', G '+R(t.f)+'). Comidas de hoy: '+((S.log[today()]||[]).map(function(e){return e.name+' ('+R(e.kcal)+')'}).join('; ')||'ninguna')+'.\nÚltimos 7 días: '+week.join(', ')+'.';
     var hist=ui.chat.slice(-8).map(function(m){return {role:m.role,content:m.content}});
+    while(hist.length&&hist[0].role!=='user')hist.shift();
     hist[0]={role:'user',content:ctx+'\n\nMensaje: '+hist[0].content};
     var r=await sm(hist,{modelTier:'quick',cache:false});
     ui.chat.push({role:'assistant',content:(r.text||'').trim()||'No tengo respuesta por ahora.'});
