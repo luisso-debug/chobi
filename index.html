@@ -148,6 +148,29 @@ body.scene{--glass:rgba(255,255,255,.6);--glass2:rgba(255,255,255,.56);--glass-b
 .scene .icon[disabled]{opacity:1;color:var(--mute)}
 .scene .stage .track{background:rgba(255,255,255,.3)}
 .pin i{width:8px;height:8px;border-radius:50%;background:#C77700;box-shadow:0 0 0 4px rgba(199,119,0,.28)}
+
+/* Noche: cambia sola segun la hora del celular (19:00 a 6:00) y se puede probar con el boton */
+:where(*){transition:background-color 1s ease,color 1s ease,border-color 1s ease,box-shadow 1s ease,text-shadow 1s ease,fill 1s ease,stroke 1s ease,filter 1s ease}
+.track i{transition:width .4s,background-color 1s ease,box-shadow 1s ease}
+.bar i{transition:width .3s,background-color 1s ease}
+#bg .n{position:absolute;inset:0;background:#0b1220 url(scene-night.jpg) center top/cover no-repeat;opacity:0;transition:opacity 1s ease}
+body.night #bg .n{opacity:1}
+.pinrow{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.pinrow .pin{min-width:0;white-space:nowrap}
+.icon.mode{width:auto;min-width:48px;padding:0 16px;gap:8px;display:inline-flex;font-size:13px;line-height:16px;font-weight:500;white-space:nowrap}
+.mode svg{flex:none}
+body.scene.night .stage{--accent:#FFB765}
+body.scene.night{--bg:#0B1424;--surface:#142039;--glass:rgba(12,20,36,.6);--glass2:rgba(30,46,74,.5);--glass-b:rgba(255,255,255,.16);--glass-hi:rgba(255,255,255,.3);--ink:#EEF3FA;--mute:#B6C2D6;--tint:rgba(255,255,255,.18);--line:rgba(255,255,255,.16);--p:#7DB4F5;--c:#E8D27A;--f:#B99BEA;--good:#6FD39B;--accent:#FFB765;--accent-ink:#FFB765;--glow:rgba(255,183,101,.6)}
+.night .icon,.night .mini,.night .fab,.night .nav button.t span{color:var(--accent);text-shadow:0 0 12px var(--glow)}
+.night .nav button.t span{opacity:.75}
+.night .nav button.t.on span{opacity:1}
+.night .icon svg,.night .nav svg,.night .mini svg{filter:drop-shadow(0 0 6px var(--glow))}
+.night .icon[disabled]{color:var(--mute);text-shadow:none}
+.night .mini.on{color:var(--accent)}
+.night .stage .track i{background:#FFB765!important;box-shadow:0 0 16px 2px var(--glow)}
+.night .pin i{background:#FFB765;box-shadow:0 0 0 4px rgba(255,183,101,.28),0 0 16px 4px var(--glow)}
+.night .scene .warn,.night .warn{box-shadow:inset 0 0 0 2px var(--accent),0 24px 48px -16px rgba(0,0,0,.5)}
+body.night .scene .card,body.night .tile{box-shadow:inset 0 0 0 1px var(--glass-b),inset 0 1px 0 var(--glass-hi),0 24px 48px -16px rgba(0,0,0,.55),0 8px 16px -8px rgba(0,0,0,.3)}
 /* Cuadrícula de revisión, tecla G */
 #g8{position:absolute;top:0;left:0;right:0;height:0;pointer-events:none;z-index:1000;display:none}
 #g8.on{display:block}
@@ -165,7 +188,7 @@ body{line-height:24px}
 #restore:empty{display:none}
 .row.tight.wrap{gap:8px}
 </style>
-<div id="bg" aria-hidden="true"></div>
+<div id="bg" aria-hidden="true"><div class="n"></div></div>
 <div id="app"></div>
 <div id="layer"></div>
 <div id="g8" aria-hidden="true"><div class="gcol"><div class="m l"></div><div class="m r"></div><div class="in l"></div><div class="in r"></div></div><div class="ghud">Cuadrícula de 8 · G para ocultar</div></div>
@@ -312,6 +335,14 @@ function tick(){
 
 var ui={tab:S.profile?'today':'profile',date:today(),sheet:null,chat:[],chatBusy:false,chatErr:'',msg:'',smsg:''};
 
+/* ---------- modo noche ---------- */
+var MODEK='chobi.mode',MODES=['auto','night','day'];
+function modeSetting(){try{var m=localStorage.getItem(MODEK);return MODES.indexOf(m)>-1?m:'auto'}catch(e){return 'auto'}}
+function isNight(){var m=modeSetting();if(m==='night')return true;if(m==='day')return false;var h=new Date().getHours();return h>=19||h<6}
+function applyMode(){document.body.classList.toggle('night',isNight()&&document.body.classList.contains('scene'))}
+var MI={auto:'<path d="M12 3a9 9 0 1 0 0 18z" fill="currentColor"/><circle cx="12" cy="12" r="9"/>',night:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',day:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'};
+function modeBtn(){var m=modeSetting();return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+MI[m]+'</svg><span>'+({auto:'Auto',night:'Noche',day:'Día'})[m]+'</span>'}
+function cycleMode(){var m=modeSetting(),n=MODES[(MODES.indexOf(m)+1)%MODES.length];try{localStorage.setItem(MODEK,n)}catch(e){}applyMode();var b=$('.icon.mode');if(b){b.innerHTML=modeBtn();b.setAttribute('aria-label','Modo de pantalla: '+({auto:'automático según la hora',night:'noche',day:'día'})[n]+'. Toca para cambiar.')}}
 /* ---------- marca ---------- */
 function logo(n){return '<svg width="'+n+'" height="'+n+'" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent2)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#lg)"/><path d="M9 20h22a11 11 0 0 1-22 0z" fill="#fff"/><path d="M20 18c0-6 3-9 8-9 0 5-3 9-8 9z" fill="#fff"/></svg>'}
 function brand(sub){return '<div class="brand">'+logo(40)+'<div><b>chobi</b><small>'+esc(sub)+'</small></div></div>'}
@@ -348,7 +379,7 @@ function viewToday(){
    +'<div class="status"><i class="dot" style="background:'+st.c+'"></i><span>'+esc(st.txt).replace(' · ','\u00a0· ').replace(/ kcal/g,'\u00a0kcal')+'</span></div>'
    +'<div class="stack g8s"><div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="'+pl.kcal+'" aria-valuenow="'+R(t.kcal)+'"><i style="width:'+pct+'%;background:'+st.c+'"></i>'+(st.exp!==null?'<b style="left:calc('+(st.exp*100).toFixed(1)+'% - 1px)"></b>':'')+'</div>'
    +'<div class="row sb cap num">'+(st.exp!==null?'<span><i class="mk"></i>Ritmo esperado ahora</span>':'<span>0</span>')+'<span>Meta '+fmt(pl.kcal)+' kcal</span></div></div>'
-   +'<div class="pin" role="note"><i aria-hidden="true"></i><span>Piso 14 · Depto 1402</span></div></header><div class="sheet-day">';
+   +'<div class="pinrow"><div class="pin" role="note"><i aria-hidden="true"></i><span>Piso 14 · Depto 1402</span></div><button class="icon mode" data-act="mode">'+modeBtn()+'</button></div></header><div class="sheet-day">';
   if(pl.keto&&t.c>pl.c)h+='<div class="card stack g8s warn"><b>Pasaste tu límite de carbohidratos.</b><div class="mute">Tu siguiente comida: proteína y grasa, sin carbohidratos.</div></div>';
   h+='<div class="tiles">'+tile('Proteína',t.p,pl.p,'var(--p)',false)+tile('Carbos',t.c,pl.c,'var(--c)',pl.keto)+tile('Grasa',t.f,pl.f,'var(--f)',false)+'</div>';
   var water=S.water[ui.date]||0,wpct=Math.min(100,water/pl.water*100),nx=nextInfo();
@@ -476,7 +507,7 @@ function render(){
     var nb=function(k,i,l){return '<button class="t'+(ui.tab===k?' on':'')+'" data-act="tab" data-t="'+k+'"><span aria-hidden="true">'+i+'</span>'+l+'</button>'};
     h+='<nav class="nav" aria-label="Principal"><div class="in">'+nb('today',ICON.today,'Hoy')+nb('progress',ICON.progress,'Progreso')+'<button class="fab" data-act="add" data-meal="'+guessMeal()+'" aria-label="Agregar comida">+</button>'+nb('coach',ICON.coach,'Chobi')+nb('profile',ICON.profile,'Perfil')+'</div></nav>';
   }
-  document.body.classList.toggle('scene',ui.tab==='today'&&!!S.profile);
+  document.body.classList.toggle('scene',ui.tab==='today'&&!!S.profile);applyMode();
   var keep=document.activeElement&&document.activeElement.id;
   app.innerHTML=h;
   var f=$('form[data-form="profile"]');if(f)$('#planbox').innerHTML=planBox(f);
@@ -664,6 +695,7 @@ document.addEventListener('click',function(ev){
   else if(a==='savekey'){var kv=$('#keyin').value.trim();if(kv.indexOf('sk-ant-')===0){try{localStorage.setItem(KEYK,kv)}catch(e){}ui.msg='Llave guardada.'}else ui.msg='La llave debe empezar con sk-ant-.';render()}
   else if(a==='delkey'){try{localStorage.removeItem(KEYK)}catch(e){}ui.msg='Llave eliminada.';render()}
   else if(a==='ics'){downloadIcs()}
+  else if(a==='mode'){cycleMode()}
   else if(a==='notif'){
     if(!('Notification' in window)){ui.smsg='Este navegador no permite avisos. Usa el calendario.';render();return}
     if(S.notif){S.notif=false;save();ui.smsg='Avisos desactivados.';render();return}
@@ -733,7 +765,7 @@ window.addEventListener('resize',fitGrid);
 if('ResizeObserver' in window)new ResizeObserver(fitGrid).observe(document.body);
 if(location.hash==='#grid')toggleGrid(true);
 render();
-setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});tick();
+setInterval(applyMode,60000);setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden){tick();applyMode()}});tick();
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 })();
