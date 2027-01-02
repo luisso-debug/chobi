@@ -274,13 +274,25 @@ function streak(){
 
 /* ---------- horarios y avisos ---------- */
 var pad=function(n){return String(n).padStart(2,'0')};
-function prof(){return Object.assign({diet:'std',wake:'07:00',sleep:'23:00',waterEvery:2},S.profile||{})}
+function prof(){return Object.assign({diet:'std',wake:'07:00',sleep:'23:00',waterEvery:2,fast:'12:12',fastOpen:'08:00'},S.profile||{})}
+/* ---------- ventana de ayuno ---------- */
+var FASTS={'off':0,'12:12':12,'14:10':10,'16:8':8};
+function fastWin(p){var e=FASTS[p.fast];if(!e)return null;var o=tm(p.fastOpen||'08:00');return {o:o,c:o+e*60,eat:e,plan:p.fast}}
+function durTxt(min){min=Math.max(1,Math.round(min));var h=Math.floor(min/60),m=min%60;return h>0?h+'\u00a0h'+(m?'\u00a0'+m+'\u00a0min':''):m+'\u00a0min'}
+function inEat(fw,m){return (((m-fw.o)%1440)+1440)%1440<fw.eat*60}
+function fastNow(p,m){
+  var fw=fastWin(p);if(!fw)return null;
+  var rel=(((m-fw.o)%1440)+1440)%1440,eating=rel<fw.eat*60;
+  return {fw:fw,eating:eating,left:eating?fw.eat*60-rel:1440-rel};
+}
 function tm(x){var a=String(x||'07:00').split(':');return (+a[0])*60+(+a[1]||0)}
 function f12(min){min=((min%1440)+1440)%1440;var h=Math.floor(min/60),m=min%60;return (h%12||12)+':'+pad(m)+' '+(h<12?'a. m.':'p. m.')}
 function sched(p){
   var pl=plan(p),W=tm(p.wake),Sl=tm(p.sleep);if(Sl<=W)Sl+=1440;
   var rd=function(x){return Math.round(x/15)*15};
-  var d=rd(W+60),n=rd(Sl-180),c=rd(d+270);
+  var fw=fastWin(p),d=rd(W+60),n=rd(Sl-180),c;
+  if(fw){d=rd(fw.o);n=rd(fw.c-60)}
+  c=rd(d+270);
   if(n-c<240)c=rd((d+n)/2);
   var sn=rd((c+n)/2);
   var meals=[['d','Desayuno',d,0.25],['c','Comida',c,0.35],['s','Colación',sn,0.10],['n','Cena',n,0.30]].map(function(a){return {id:a[0],name:a[1],t:a[2],kcal:R(pl.kcal*a[3]/10)*10,k:a[0]}}).sort(function(a,b){return a.t-b.t});
@@ -288,13 +300,15 @@ function sched(p){
   for(var t=start;t<=end;t+=every)ts.push(t);
   if(!ts.length)ts=[start];
   var ml=Math.max(100,Math.ceil(pl.water/ts.length/50)*50);
-  return {meals:meals,water:ts.map(function(t){return {t:t,ml:ml,k:'w'+t}}),plan:pl};
+  return {fw:fw,meals:meals,water:ts.map(function(t){return {t:t,ml:ml,k:'w'+t}}),plan:pl};
 }
 function schedCard(){
   var p=prof(),sc=sched(p);
   var h='<div class="card stack"><h2>Avisos y horarios</h2><div class="mute">Horarios sugeridos según tu hora de despertar ('+f12(tm(p.wake))+') y de dormir ('+f12(tm(p.sleep))+'). Cámbialos arriba, en Perfil.</div><div>';
   sc.meals.forEach(function(e){h+='<div class="lrow"><span>'+esc(e.name)+'</span><span class="num mute">'+f12(e.t)+' · ~'+e.kcal+' kcal</span></div>'});
-  h+='</div><div class="mute">Agua, '+sc.water[0].ml+' ml a las: '+sc.water.map(function(e){return f12(e.t)}).join(', ')+'.</div>';
+  h+='</div>';
+  if(sc.fw)h+='<div class="mute">Ventana para comer ('+sc.fw.plan+'): de '+f12(sc.fw.o)+' a '+f12(sc.fw.c)+'. Fuera de ahí, solo agua, café o té sin azúcar.</div>';
+  h+='<div class="mute">Agua, '+sc.water[0].ml+' ml a las: '+sc.water.map(function(e){return f12(e.t)}).join(', ')+'.</div>';
   h+='<div class="row wrap"><button class="btn ghost" data-act="notif">'+(S.notif?'Desactivar avisos':'Activar avisos')+'</button><button class="btn" data-act="ics">Descargar calendario</button></div>';
   h+='<div class="cap">Los avisos de Chobi suenan solo si la app está abierta o en segundo plano. Para que te avise siempre, descarga el calendario y ábrelo en tu celular: cada evento trae su alarma y se repite todos los días.</div>';
   if(ui.smsg)h+='<div class="mute">'+esc(ui.smsg)+'</div>';
@@ -310,6 +324,7 @@ function downloadIcs(){
     L.push('BEGIN:VEVENT','UID:'+k+'-'+b+'@chobi','DTSTAMP:'+stamp,'DTSTART:'+b+'T'+pad(Math.floor(t/60))+pad(t%60)+'00','DURATION:PT15M','RRULE:FREQ=DAILY','SUMMARY:'+icsText(title),'DESCRIPTION:'+icsText(desc),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsText(title),'TRIGGER:PT0M','END:VALARM','END:VEVENT');
   }
   sc.water.forEach(function(e){ev(e.k,e.t,'Chobi: toma agua ('+e.ml+' ml)','Meta de hoy: '+pl.water+' ml')});
+  if(sc.fw){ev('fo',sc.fw.o,'Chobi: abre tu ventana para comer','Ayuno '+sc.fw.plan+': ya puedes comer hasta las '+f12(sc.fw.c));ev('fc',sc.fw.c-30,'Chobi: tu ventana cierra en 30 min','Última comida antes del ayuno de '+(24-sc.fw.eat)+' h')}
   sc.meals.forEach(function(e){ev('m'+e.id,e.t,'Chobi: '+e.name,'Aprox. '+e.kcal+' kcal.'+(pl.keto?' Keto: máximo '+pl.c+' g de carbohidratos al día.':''))});
   L.push('END:VCALENDAR');
   try{
@@ -335,6 +350,12 @@ function tick(){
     var t=e.t%1440;
     if(m>=t&&m<t+10&&!S.nlog.k[e.k]){S.nlog.k[e.k]=1;done=true;if((S.water[d]||0)<pl.water)notify('Hora de tomar agua',e.ml+' ml. Llevas '+(S.water[d]||0)+' de '+pl.water+' ml.',e.k)}
   });
+  if(sc.fw){
+    [['fo',sc.fw.o,'Se abrió tu ventana para comer','Puedes comer hasta las '+f12(sc.fw.c)+'.'],['fc',sc.fw.c-30,'Tu ventana cierra en 30 min','Haz tu última comida. Después, solo agua, café o té sin azúcar.']].forEach(function(a){
+      var t=((a[1]%1440)+1440)%1440;
+      if(m>=t&&m<t+10&&!S.nlog.k[a[0]]){S.nlog.k[a[0]]=1;done=true;notify(a[2],a[3],a[0])}
+    });
+  }
   sc.meals.forEach(function(e){
     var t=e.t%1440;
     if(m>=t&&m<t+10&&!S.nlog.k[e.k]){S.nlog.k[e.k]=1;done=true;if(!(S.log[d]||[]).some(function(x){return x.meal===e.id}))notify('Hora de '+e.name.toLowerCase(),'Aprox. '+e.kcal+' kcal.'+(pl.keto?' Keto: cuida tus carbohidratos.':''),e.k)}
@@ -393,11 +414,13 @@ function viewToday(){
    +'<div class="row sb cap num">'+(st.exp!==null?'<span><i class="mk"></i>Ritmo esperado ahora</span>':'<span>0</span>')+'<span>Meta '+fmt(pl.kcal)+' kcal</span></div></div>'
    +'<div class="pinrow"><div class="pin" role="note"><i aria-hidden="true"></i><span>Piso 14 · Depto 1402</span></div><button class="icon mode" data-act="mode">'+modeBtn()+'</button></div></header><div class="sheet-day">';
   if(pl.keto&&t.c>pl.c)h+='<div class="card stack g8s warn"><b>Pasaste tu límite de carbohidratos.</b><div class="mute">Tu siguiente comida: proteína y grasa, sin carbohidratos.</div></div>';
+  if(isToday){var fw0=fastWin(prof());if(fw0){var out0=(S.log[ui.date]||[]).some(function(e){var x=new Date(e.t||0);return !inEat(fw0,x.getHours()*60+x.getMinutes())});if(out0)h+='<div class="card stack g8s warn"><b>Registraste comida fuera de tu ventana.</b><div class="mute">Tu ventana de hoy es de '+f12(fw0.o)+' a '+f12(fw0.c)+'. Sin drama: mañana vuelves a intentarlo.</div></div>'}}
   h+='<div class="tiles">'+tile('Proteína',t.p,pl.p,'var(--p)',false)+tile('Carbos',t.c,pl.c,'var(--c)',pl.keto)+tile('Grasa',t.f,pl.f,'var(--f)',false)+'</div>';
   var water=S.water[ui.date]||0,wpct=Math.min(100,water/pl.water*100),nx=nextInfo();
   var wc='<div class="card stack g8s"><div class="lbl">Agua</div><div class="v2 num">'+fmt(water)+'<small> ml</small></div><div class="bar"><i style="width:'+wpct+'%;background:var(--p)"></i></div><div class="cap num">de '+fmt(pl.water)+' ml'+((isToday&&nx.nw)?'<br>próxima '+f12(nx.nw.t):'')+'</div><div class="row"><button class="icon" data-act="water" data-n="-250" aria-label="Quitar un vaso">−</button><button class="icon" data-act="water" data-n="250" aria-label="Agregar un vaso">+</button></div></div>';
   if(isToday){
-    var nc='<div class="card stack g8s"><div class="lbl">Siguiente</div>'+(nx.nm?'<div class="v2">'+esc(nx.nm.name)+'</div><div class="cap num">'+f12(nx.nm.t)+'<br>~'+nx.nm.kcal+'&nbsp;kcal</div>':'<div class="v2">Listo por hoy</div><div class="cap">No quedan comidas por registrar.</div>');
+    var fs=fastNow(prof(),new Date().getHours()*60+new Date().getMinutes());
+    var nc='<div class="card stack g8s"><div class="lbl">Siguiente</div>'+((fs&&!fs.eating)?'<div class="v2">Ayuno</div><div class="cap num">Comes a las '+f12(fs.fw.o)+'<br>faltan '+durTxt(fs.left)+'</div>':nx.nm?'<div class="v2">'+esc(nx.nm.name)+'</div><div class="cap num">'+f12(nx.nm.t)+'<br>~'+nx.nm.kcal+'&nbsp;kcal</div>':'<div class="v2">Listo por hoy</div><div class="cap num">'+(fs?'Ayuno desde las<br>'+f12(fs.fw.c):'No quedan comidas por registrar.')+'</div>');
     if(pl.keto)nc+='<div class="cap num">Carbos libres<br><b>'+R(Math.max(0,pl.c-t.c))+'&nbsp;g</b></div>';
     nc+='</div>';
     h+='<div class="grid2">'+wc+nc+'</div>';
@@ -485,6 +508,7 @@ function viewProfile(){
    +'<label class="f">Meta manual (kcal)<input name="manual" type="number" inputmode="numeric" min="0" placeholder="Automática" value="'+(p.manual||'')+'"></label></div>'
    +'<label class="f">Dieta<select name="diet">'+opt('std',p.diet,'Estándar')+opt('keto',p.diet,'Keto estricta, 20 g de carbohidratos al día')+'</select></label>'
    +'<div class="grid2"><label class="f">Despierto a las<input name="wake" type="time" value="'+esc(p.wake)+'"></label><label class="f">Duermo a las<input name="sleep" type="time" value="'+esc(p.sleep)+'"></label></div>'
+   +'<div class="grid2"><label class="f">Ayuno<select name="fast">'+opt('off',p.fast,'Sin ayuno')+opt('12:12',p.fast,'12:12, come 12 h')+opt('14:10',p.fast,'14:10, come 10 h')+opt('16:8',p.fast,'16:8, come 8 h')+'</select></label><label class="f">Abro ventana a las<input name="fastOpen" type="time" value="'+esc(p.fastOpen)+'"></label></div>'
    +'<label class="f">Aviso de agua cada<select name="waterEvery">'+opt(1,p.waterEvery,'1 hora')+opt(2,p.waterEvery,'2 horas')+opt(3,p.waterEvery,'3 horas')+'</select></label>'
    +'<div id="planbox"></div><button class="btn block" type="submit">'+(first?'Empezar':'Guardar cambios')+'</button></form>';
   if(!first){
@@ -501,7 +525,7 @@ function planBox(f){
 }
 function readProfile(f){
   var g=function(n){return parseFloat(f.elements[n].value)};
-  var p={sex:f.elements.sex.value,age:g('age'),height:g('height'),weight:g('weight'),target:g('target'),activity:g('activity'),goal:f.elements.goal.value,pace:g('pace'),manual:g('manual')||0,diet:f.elements.diet.value,wake:f.elements.wake.value||'07:00',sleep:f.elements.sleep.value||'23:00',waterEvery:g('waterEvery')||2};
+  var p={sex:f.elements.sex.value,age:g('age'),height:g('height'),weight:g('weight'),target:g('target'),activity:g('activity'),goal:f.elements.goal.value,pace:g('pace'),manual:g('manual')||0,diet:f.elements.diet.value,wake:f.elements.wake.value||'07:00',sleep:f.elements.sleep.value||'23:00',waterEvery:g('waterEvery')||2,fast:f.elements.fast.value,fastOpen:f.elements.fastOpen.value||'08:00'};
   if(!(p.age>0&&p.height>0&&p.weight>0&&p.target>0))return null;
   return p;
 }
